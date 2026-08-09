@@ -8,6 +8,7 @@ from .yyds import YYDSProvider
 from .cloudflare import CloudflareProvider
 from .outlook import OutlookProvider
 from .cloudflare_temp import CloudflareTempProvider
+from .moemail import MoEmailProvider
 
 __all__ = [
     "EmailProvider",
@@ -18,6 +19,7 @@ __all__ = [
     "CloudflareProvider",
     "OutlookProvider",
     "CloudflareTempProvider",
+    "MoEmailProvider",
 ]
 
 # Provider registry
@@ -28,6 +30,7 @@ PROVIDERS = {
     "cloudflare": CloudflareProvider,
     "outlook": OutlookProvider,
     "cloudflare_temp": CloudflareTempProvider,
+    "moemail": MoEmailProvider,
 }
 
 def get_provider(name: str, config: dict = None):

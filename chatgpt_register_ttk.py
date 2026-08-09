@@ -114,10 +114,39 @@ class ChatGPTRegisterApp:
         chars = string.ascii_letters + string.digits + "!@#$%^&*"
         return ''.join(random.choices(chars, k=16))
 
-    def register_single(self, email: str = None) -> Optional[Dict[str, Any]]:
+    def _resolve_proxy(self, index: int = 0) -> str:
+        """解析当前账号的代理: 优先 proxy_pool 轮换, 否则用单个 proxy 配置."""
+        pool = self.config.get("proxy_pool") or {}
+        if pool.get("enabled"):
+            base = str(pool.get("proxy_url") or "").strip()
+            accounts = pool.get("accounts") or []
+            if base:
+                if accounts:
+                    # Resin 多账号后缀: http://user:pass@host -> user.{suffix}
+                    suffix = accounts[index % len(accounts)]
+                    try:
+                        from urllib.parse import urlsplit, urlunsplit
+                        parts = urlsplit(base)
+                        netloc = parts.netloc
+                        if "@" in netloc:
+                            cred, host = netloc.rsplit("@", 1)
+                            user, _, pwd = cred.partition(":")
+                            new_cred = f"{user}.{suffix}" + (f":{pwd}" if pwd else "")
+                            netloc = f"{new_cred}@{host}"
+                            base = urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+                    except Exception:
+                        pass
+                    self.log(f"[proxy] 账号#{index+1} 使用后缀 {suffix}")
+                return base
+        return str(self.config.get("proxy") or "").strip()
+
+    def register_single(self, email: str = None, index: int = 0) -> Optional[Dict[str, Any]]:
         """Register a single account."""
         mode = self.config.get("register_mode", "protocol")
         try:
+            # 解析代理池(每账号换 IP)
+            proxy = self._resolve_proxy(index)
+
             # Create email if not provided
             if not email:
                 if not self.email_provider:
@@ -134,7 +163,7 @@ class ChatGPTRegisterApp:
                 self.log("Browser mode: a Chrome window will open. Please complete signup when prompted.")
                 registrar = BrowserRegistrar(
                     email_provider=self.email_provider,
-                    proxy=self.config.get("proxy"),
+                    proxy=proxy,
                     chrome_profile=self.config.get("chrome_profile", ""),
                     on_log=self.log,
                     on_progress=self.log,
@@ -144,7 +173,7 @@ class ChatGPTRegisterApp:
                 # Protocol mode (pure HTTP via GPTRegistrar)
                 registrar = GPTRegistrar(
                     email_provider=self.email_provider,
-                    proxy=self.config.get("proxy", ""),
+                    proxy=proxy,
                     on_log=self.log,
                     on_progress=self.log,
                 )
@@ -198,7 +227,7 @@ class ChatGPTRegisterApp:
 
             self.log(f"\n--- Starting registration {i + 1}/{count} ---")
 
-            result = self.register_single()
+            result = self.register_single(index=i)
             if result:
                 results.append(result)
                 self._save_result(result)
