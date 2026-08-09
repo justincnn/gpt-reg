@@ -9,11 +9,12 @@
 
 - **协议模式 (Protocol)**: 纯 HTTP 注册流程（curl_cffi 指纹模拟），无需浏览器
 - **浏览器模式 (Browser)**: Playwright 浏览器自动化作为备选
-- **多种邮箱**: 支持 DuckMail/Mail.tm、Outlook、Cloudflare Workers 等
+- **多种邮箱**: 支持 moemail（自部署）、DuckMail/Mail.tm、Outlook、Cloudflare Workers 等
+- **代理池**: 支持 Resin/GoProxy 等 HTTP 代理池，每账号自动换出口 IP（防批量风控）
 - **GUI/CLI**: 图形界面和命令行双模式
 - **Token 提取**: 自动提取 access_token, refresh_token 等
 - **结果导出**: 保存为 JSON 和 accounts.txt 格式
-- **CPA 上传**: 注册结果自动上传到自建 gpt2api 服务器
+- **CPA 上传**: 注册结果自动上传到自建 gpt2api 服务器（chatgpt2api）
 
 ## 安装
 
@@ -41,13 +42,20 @@ cp config.example.json config.json
 
 ```json
 {
-  "email_provider": "duckmail",      // 邮箱提供商
-  "register_mode": "protocol",       // 注册模式: protocol/browser
-  "count": 1,                        // 注册数量
-  "proxy": "",                       // 代理设置
-  "output_dir": "./accounts",        // 输出目录
-  "timeout": 120,                    // 超时时间
-  "delay_between": [5, 15]          // 注册间隔
+  "email_provider": "moemail",        // 邮箱提供商: moemail/duckmail/outlook...
+  "register_mode": "protocol",        // 注册模式: protocol/browser
+  "count": 1,                         // 注册数量
+  "proxy": "",                        // 单个代理(可选)
+  "proxy_pool": {                     // 代理池(可选, 每账号换 IP)
+    "enabled": true,
+    "proxy_url": "http://user:pass@host:port",
+    "accounts": ["a", "b", "c"]       // Resin 账号后缀, 自动轮换
+  },
+  "output_dir": "./accounts",         // 输出目录
+  "cpa_remote_url": "http://127.0.0.1:3060",   // gpt2api 地址(注册后自动上传)
+  "cpa_management_key": "your-key",            // gpt2api 管理密钥
+  "timeout": 120,                     // 超时时间
+  "delay_between": [5, 15]           // 注册间隔
 }
 ```
 
